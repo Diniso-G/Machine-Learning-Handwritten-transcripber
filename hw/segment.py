@@ -88,7 +88,7 @@ def _split_wide(ink_band: np.ndarray, x0: int, x1: int, height: int, max_aspect:
     cuts.append(x1)
     return [(a, b) for a, b in zip(cuts[:-1], cuts[1:]) if b - a > 0.6 * height]
 
-def segment_line(prep: Prepared, lined_paper: bool = False, max_aspect: float = 15.0, pad_frac: float = 0.2) -> list[Line]:
+def segment_lines(prep: Prepared, lined_paper: bool = False, max_aspect: float = 15.0, pad_frac: float = 0.2) -> list[Line]:
     gray, ink = prep.gray, prep.ink
     h, w = ink.shape
     if lined_paper:
