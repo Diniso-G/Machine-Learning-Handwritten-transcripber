@@ -59,3 +59,68 @@ def dataset_md():
     return (f"**{s['lines']} labeled lines** from **{s['pages']} page(s)** -- "
             f"train {s['train']} - validation {s['val']} - test {s['test']}   \n{verdict}")
 
+def collect_detect(files, prelabel, model_ref, lined, deskew, max_aspect, progress=gr.Progress()):
+    if not files:
+        raise gr.Error("Upload one or more page photos first.")
+    items, gallery, rows = [], [], []
+    for k, f in enumerate(files):
+        path = f if isinstance(f, str) else getattr(f, "name", str(f))
+        page = Path(path).stem
+        progress(k / len(files), desc=f"Processing {Path(path).name}...")
+        prep = prepare_page(path, deskew=deskew)
+        for ln in segment_lines(prep, lined_paper=lined, max_aspect=max_aspect):
+            items.append({"page": page, "line": ln.line_id, "part": ln.part, "image": ln.image})
+    if not items:
+        raise gr.Error("No lines detected in the uploaded pages.")
+    texts = [""] * len(items)
+    if prelabel:
+        from hw.model import recognize
+        _need_model(model_ref)
+        progress(0.5, desc="Pre-labeling with the model (you correct, not type)...")
+        texts = recognize([it["image"] for it in items], model_ref, num_beams=2)
+    for n, (it, t) in enumerate(zip(items, texts)):
+        gallery.append((it["image"], f"#{n + 1}  {it['page']} - line {it['line']}.{it['part']}"))
+        rows.append((it["page"], it["line"], it["part"], t))
+    df = pd.DataFrame(rows, columns=["page", "line", "part", "text"])
+    return gallery, df, items, f"Found **{len(items)}** lines. Correct the **text** column so it matches your handwriting exactly, then save."
+
+def collect_save(df, items):
+    if df is None or not items:
+        raise gr.Error("Nothing to save. Detect lines first.")
+    lookup = {(it["page"], int(it["line"]), int(it["part"])) : it for it in items}
+    rows = []
+    for _, r in pd.DataFrame(df).iterrows():
+        key = (str(r["page"]), int(r["line"]), int(r["part"]))
+        text = str(r["text"]).strip()
+        if key in lookup and text:
+            rows.append({**lookup[key], "text": text})
+    if not rows:
+        raise gr.Error("All text cells are empty. Type or correct the transcriptions first.")
+    n = dataset.add_samples(rows)
+    return f"[crrt] Saved **{n}** lines to the dataset (rows with empty text were skipped).", dataset_md()
+
+def device_md():
+    from hw.model import device_info
+    return f"**Device:** {device_info()}"
+
+def start_training(base_model, epochs, batch, lr, accum, augment, quick):
+    s = dataset.stats()
+    need = 4 if quick else config.MIN_SAMPLES
+    if s["lines"] < need:
+        raise gr.Error(f"Only {s['lines']} labeled lines; need at least {need}. Add more in 'Collect data'.")
+    ok, msg = jobs.start_training(dict(base_model=base_model, epochs=epochs, batch_size=batch, lr=float(lr), grad_accum=accum, augment=augment, quick_test=quick))
+    if not ok:
+        gr.Warning(msg)
+    return refresh_training()
+
+def stop_training():
+    gr.Info(jobs.stop_training())
+    return refresh_training()
+
+def refresh_training():
+    s = read_status()
+    hist = pd.DataFrame(s.get("history", []), columns=["epochs", "val_cer", "loss"])
+    return jobs.summarize(), hist, jobs.tail_log(30)
+
+
+    
