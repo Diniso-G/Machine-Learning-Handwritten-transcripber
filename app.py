@@ -189,3 +189,32 @@ def build_ui():
                 det.click(collect_detect, [up, pre, model_c, lined_c, deskew_c, aspect_c], [gal, tbl, items_state, cmsg])
                 save.click(collect_save, [tbl, items_state], [smsg, ds_md])
 
+            with gr.Tab("3 - Train"):
+                gr.Markdown(device_md())
+                ds_md2 = gr.Markdown(dataset_md())
+                with gr.Row():
+                    base = gr.Dropdown(choices=[(k, v) for k, v in config.BASE_MODELS.items()], value=config.DEFAULT_BASE_MODEL, label="Start from")
+                    epochs = gr.Slider(1, 40, value=10, step= 1, label="Epochs")
+                    batch = gr.Slider(1, 32, value=4, step= 1, label="Batch size (lower if you run out of GPU memory)")
+                with gr.Row():
+                    lr = gr.Dropdown(["5e-6", "1e-5", "2e-5", "5e-5"], value="2e-5", label="Learning rate")
+                    accum = gr.Slider(1, 8, value=1, step=1, label="Graient accumulation")
+                    aug = gr.Checkbox(True, label="Data augmentation")
+                    quick = gr.Checkbox(False, label="Quick test (5 steps) to check everything works")
+                with gr.Row():
+                    start = gr.Button("Start training", varinat="primary")
+                    stop = gr.Button("Stop")
+                    manual = gr.Button("Refresh")
+                status_md = gr.Markdown(jobs.summarize())
+                hist = gr.Dataframe(headers=["epochs", "val_cer", "loss"], label="Validation CER after each epoch (lower is better)", interactive=False)
+                logbox = gr.Textbox(label="Training log", lines=12, max_lines=12, interactive=False)
+                outs = [status_md, hist, logbox]
+                start.click(start_training, [base, epochs, batch, lr, accum, aug, quick], outs)
+                stop.click(stop_training, None, outs)
+                manual.click(refresh_training, None, outs)
+                timer = gr.Timer(3.0)
+                timer.tick(refresh_training, None, outs)
+                gr.Markdown("When training finishes, the new model appears in the model lists (press **Refresh model list** on the Convert tab).")
+
+            
+
