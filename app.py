@@ -122,5 +122,47 @@ def refresh_training():
     hist = pd.DataFrame(s.get("history", []), columns=["epochs", "val_cer", "loss"])
     return jobs.summarize(), hist, jobs.tail_log(30)
 
+def run_eval(model_refs, split, beams, progress=gr.Progress()):
+    from hw.evaluate import evaluate_models
+    if not model_refs:
+        raise gr.Error("Select at least one model.")
+    labels = {ref: lab for lab, ref in _models()}
+    try:
+        rows, samples = evaluate_models(model_refs, labels, split, int(beams), progress=lambda f: progress(f, desc="Evaluating..."))
+    except ValueError as e:
+        raise gr.Error(str(e))
+    return pd.DataFrame(rows), pd.DataFrame(samples)
 
-    
+def build_ui():
+    choices = _models()
+    default_model = choices[0][1]
+
+    with gr.Blocks(title="Handwriting -> Document") as demo:
+        gr.Markdown("# Handwriting -> Document\nConvert handwritten pages to Word files, and fine-tune the model on **your** handwriting.")
+        with gr.Tabs():
+            with gr.Tab("1 - Convert"):
+                with gr.Row():
+                    with gr.Column(scale=1):
+                        img = gr.Image(label="Photo / scan of the page", type="numpy", scources=["upload", "webcam"])
+                        model_dd = gr.Dropdown(choices=choices, value=default_model, label="Model")
+                        refresh_models = gr.Button("Refresh model list", size="sm")
+                        with gr.Accordion("Page options", open=False):
+                            lined = gr.Checkbox(False, label="Ruled / lined papar (erase the printed rules)")
+                            deskew = gr.Checkbox(True, label="Straighten tilted pages")
+                            aspect = gr.Slider(6, 30, value=15, step=1, label="Split lines longer than (width / height)")
+                            beams = gr.Slider(1, 8, value=4, step=1, label="Beam search width (higher = slower, slightly better)")
+                        go = gr.Button("Convert", variant="primary")
+                    with gr.Column(scale=1):
+                        preview = gr.Image(label="Detected lines", interactive=False)
+                        info = gr.Markdown()
+                text = gr.Textbox(label="Recognised text (edit freely; blank line = new paragraph)", lines=14, interactive=True)
+                with gr.Row():
+                    merge = gr.Checkbox(False, label="Merge lines inside a paragraph into flowing text")
+                    mk = gr.Button("Create .docx / .txt", variant="primary")
+                files_out = gr.File(label="Download", file_count="multiple")
+                go.click(do_convert, [img, model_dd, lined, deskew, aspect, beams], [preview, text, info])
+                mk.click(make_files, [text, merge], files_out)
+                refresh_models.click(_model_update, None, model_dd)
+
+                
+
