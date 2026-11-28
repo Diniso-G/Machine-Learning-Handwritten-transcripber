@@ -164,5 +164,28 @@ def build_ui():
                 mk.click(make_files, [text, merge], files_out)
                 refresh_models.click(_model_update, None, model_dd)
 
-                
+            with gr.Tab("2 - Collect data"):
+                gr.Markdown("Upload photos of pages you wrote. The app cuts them into lines, "
+                            "(Optionally) drafts the text with the current model, and **you correct it**. "
+                            "Correcting is much faster than typing from scratch.") 
+                ds_md = gr.Markdown(dataset_md())
+                with gr.Row():
+                    with gr.Column(scale=1):
+                        up = gr.File(label="Page images", file_count="multiple", file_types=["images"], type="filepath")
+                        pre = gr.Checkbox(True, label="Pre-label with the model (then correct)")
+                        model_c = gr.Dropdown(choices=choices, value=default_model, label="Model used for pre-labeling")
+                        with gr.Accordion("Page options", open=False):
+                            lined_c = gr.Checkbox(False, label="Ruled / lined paper")
+                            deskew_c = gr.Checkbox(True, label="Straighten tilted pages")
+                            aspect_c = gr.Slider(6, 30, value=15, step=1, label="Split lines longer than (width / height)")
+                        det = gr.Button("Detect lines", variant="primary")
+                        cmsg = gr.Markdown()
+                    with gr.Column(scale=2):
+                        gal = gr.Gallery(label="Detected line images (same order as the table)", columns=3, height=360)
+                tbl = gr.Dataframe(headers=["page", "line", "part", "text"], datatype=["str", "number", "number", "str"], interactive=True, wrap=True, label="Transcriptions: edit the 'text' column")
+                items_state = gr.State([])
+                save = gr.Button("Save to dataset", variant="primary")
+                smsg = gr.Markdown()
+                det.click(collect_detect, [up, pre, model_c, lined_c, deskew_c, aspect_c], [gal, tbl, items_state, cmsg])
+                save.click(collect_save, [tbl, items_state], [smsg, ds_md])
 
