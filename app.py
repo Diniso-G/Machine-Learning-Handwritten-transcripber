@@ -216,5 +216,22 @@ def build_ui():
                 timer.tick(refresh_training, None, outs)
                 gr.Markdown("When training finishes, the new model appears in the model lists (press **Refresh model list** on the Convert tab).")
 
-            
+            with gr.Tab("4 - Evaluate"):
+                gr.Markdown("Compare the pretrained model with your fine-tuned ones on lines they have **not** trained on."
+                            "CER = character error rate (lower is better).")
+                ev_models = gr.CheckboxGroup(choices=choices, value=[c[1] for c in choices[:2]], label="Models to compare")
+                with gr.Row():
+                    ev_split = gr.Radio(["test", "val"], value="test", label="Lines to test on")
+                    ev_beams = gr.Slider(1, 8, value=4, step=1, label="Beam width")
+                ev_btn = gr.Button("Run evaluation", variant="primary")
+                ev_tbl = gr.Dataframe(label="Results", interactive=False)
+                ev_samples = gr.Dataframe(label="Largest mistakes", interactive=False, wrap=True)
+                ev_btn.click(run_eval, [ev_models, ev_split, ev_beams], [ev_tbl, ev_samples])
+                ev_refresh = gr.Button("Refresh model list", size="sm")
+                ev_refresh.click(lambda: gr.upgrade(choices=_models()), None, ev_models)
 
+        demo.load(lambda: (dataset_md(), dataset_md()), None, [ds_md, ds_md2])
+    return demo
+
+if __name__ == "__main__":
+    build_ui().launch()
