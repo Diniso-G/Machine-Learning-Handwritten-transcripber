@@ -1,0 +1,11 @@
+torch>=2.1
+transformers>=4.40
+accelerate>=0.26
+sentencepiece
+protobuf
+gradio>=5.0
+opencv-python-headless
+python-docx
+pillow
+pandas
+numpy
