@@ -143,11 +143,11 @@ def build_ui():
             with gr.Tab("1 - Convert"):
                 with gr.Row():
                     with gr.Column(scale=1):
-                        img = gr.Image(label="Photo / scan of the page", type="numpy", scources=["upload", "webcam"])
+                        img = gr.Image(label="Photo / scan of the page", type="numpy", sources=["upload", "webcam"])
                         model_dd = gr.Dropdown(choices=choices, value=default_model, label="Model")
                         refresh_models = gr.Button("Refresh model list", size="sm")
                         with gr.Accordion("Page options", open=False):
-                            lined = gr.Checkbox(False, label="Ruled / lined papar (erase the printed rules)")
+                            lined = gr.Checkbox(False, label="Ruled / lined paper (erase the printed rules)")
                             deskew = gr.Checkbox(True, label="Straighten tilted pages")
                             aspect = gr.Slider(6, 30, value=15, step=1, label="Split lines longer than (width / height)")
                             beams = gr.Slider(1, 8, value=4, step=1, label="Beam search width (higher = slower, slightly better)")
@@ -166,12 +166,12 @@ def build_ui():
 
             with gr.Tab("2 - Collect data"):
                 gr.Markdown("Upload photos of pages you wrote. The app cuts them into lines, "
-                            "(Optionally) drafts the text with the current model, and **you correct it**. "
+                            "(optionally) drafts the text with the current model, and **you correct it**. "
                             "Correcting is much faster than typing from scratch.") 
                 ds_md = gr.Markdown(dataset_md())
                 with gr.Row():
                     with gr.Column(scale=1):
-                        up = gr.File(label="Page images", file_count="multiple", file_types=["images"], type="filepath")
+                        up = gr.File(label="Page images", file_count="multiple", file_types=["image"], type="filepath")
                         pre = gr.Checkbox(True, label="Pre-label with the model (then correct)")
                         model_c = gr.Dropdown(choices=choices, value=default_model, label="Model used for pre-labeling")
                         with gr.Accordion("Page options", open=False):
@@ -198,15 +198,15 @@ def build_ui():
                     batch = gr.Slider(1, 32, value=4, step= 1, label="Batch size (lower if you run out of GPU memory)")
                 with gr.Row():
                     lr = gr.Dropdown(["5e-6", "1e-5", "2e-5", "5e-5"], value="2e-5", label="Learning rate")
-                    accum = gr.Slider(1, 8, value=1, step=1, label="Graient accumulation")
+                    accum = gr.Slider(1, 8, value=1, step=1, label="Gradient accumulation")
                     aug = gr.Checkbox(True, label="Data augmentation")
                     quick = gr.Checkbox(False, label="Quick test (5 steps) to check everything works")
                 with gr.Row():
-                    start = gr.Button("Start training", varinat="primary")
+                    start = gr.Button("Start training", variant="primary")
                     stop = gr.Button("Stop")
                     manual = gr.Button("Refresh")
                 status_md = gr.Markdown(jobs.summarize())
-                hist = gr.Dataframe(headers=["epochs", "val_cer", "loss"], label="Validation CER after each epoch (lower is better)", interactive=False)
+                hist = gr.Dataframe(headers=["epoch", "val_cer", "loss"], label="Validation CER after each epoch (lower is better)", interactive=False)
                 logbox = gr.Textbox(label="Training log", lines=12, max_lines=12, interactive=False)
                 outs = [status_md, hist, logbox]
                 start.click(start_training, [base, epochs, batch, lr, accum, aug, quick], outs)
@@ -217,7 +217,7 @@ def build_ui():
                 gr.Markdown("When training finishes, the new model appears in the model lists (press **Refresh model list** on the Convert tab).")
 
             with gr.Tab("4 - Evaluate"):
-                gr.Markdown("Compare the pretrained model with your fine-tuned ones on lines they have **not** trained on."
+                gr.Markdown("Compare the pretrained model with your fine-tuned ones on lines they have **not** trained on." 
                             "CER = character error rate (lower is better).")
                 ev_models = gr.CheckboxGroup(choices=choices, value=[c[1] for c in choices[:2]], label="Models to compare")
                 with gr.Row():
@@ -228,7 +228,7 @@ def build_ui():
                 ev_samples = gr.Dataframe(label="Largest mistakes", interactive=False, wrap=True)
                 ev_btn.click(run_eval, [ev_models, ev_split, ev_beams], [ev_tbl, ev_samples])
                 ev_refresh = gr.Button("Refresh model list", size="sm")
-                ev_refresh.click(lambda: gr.upgrade(choices=_models()), None, ev_models)
+                ev_refresh.click(lambda: gr.update(choices=_models()), None, ev_models)
 
         demo.load(lambda: (dataset_md(), dataset_md()), None, [ds_md, ds_md2])
     return demo

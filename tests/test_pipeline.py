@@ -102,7 +102,7 @@ def test_ui_functions_with_fake_model(monkeypatch=None):
         _isolate(tmp)
         import hw.model as hm
         orig = hm.recognize
-        hm.recognize = lambda images, ref, **kw: [f"fake {i}" in range(len(images))]
+        hm.recognize = lambda images, ref, **kw: [f"fake {i}" for i in range(len(images))]
         try:
             import app
             app.config = config

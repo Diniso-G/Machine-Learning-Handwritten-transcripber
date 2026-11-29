@@ -33,11 +33,11 @@ def main(argv=None):
     print("3) Page processing + Word export")
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-        from test.synth import make_page
+        from tests.synth import make_page
         from .preprocess import prepare_page
         from .segment import segment_lines
         from .export import write_docx
-        page = make_page(rule=True, angle=2.0)
+        page = make_page(ruled=True, angle=2.0)
         lines = segment_lines(prepare_page(page), lined_paper=True)
         assert len(lines) >= 4, f"only {len(lines)} lines found on the synthetic page"
         with tempfile.TemporaryDirectory() as d:

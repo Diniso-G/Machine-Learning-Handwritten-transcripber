@@ -57,7 +57,7 @@ def binarize(norm: np.ndarray) -> np.ndarray:
 def _rotate(img: np.ndarray, angle: float, border: int = 0) -> np.ndarray:
     h, w = img.shape[:2]
     m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
-    return cv2.WrapAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=border)
+    return cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=border)
 
 def estimate_skew(ink: np.ndarray, max_angle: float = 8.0) -> float:
     scale = 700 / max(ink.shape)
@@ -66,8 +66,8 @@ def estimate_skew(ink: np.ndarray, max_angle: float = 8.0) -> float:
     def score(a: float) -> float:
         return float(np.var(_rotate(small, a).sum(axis=1).astype(np.float64)))
 
-    best = max(np.ndarray(-max_angle, max_angle + 0.01, 1.0), key=score)
-    best = max(np.ndarray(best - 1.0, best + 1.01, 0.25), key=score)
+    best = max(np.arange(-max_angle, max_angle + 0.01, 1.0), key=score)
+    best = max(np.arange(best - 1.0, best + 1.01, 0.25), key=score)
     if score(best) <= score(0.0) * 1.02:
         return 0.0
     return float(best)

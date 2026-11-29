@@ -27,5 +27,5 @@ def make_page(lines=LINES, ruled=False, angle=2.0, shadow=True, seed=0, W=1600, 
     noise = rng.normal(0, 4, page.shape)
     page = np.clip(page + noise, 0, 255).astype(np.uint8)
     m = cv2.getRotationMatrix2D((W / 2, H / 2), angle, 1.0)
-    page = cv2.wrapAffine(page, m, (W, H), borderValue=215)
+    page = cv2.warpAffine(page, m, (W, H), borderValue=215)
     return page

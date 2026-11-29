@@ -40,7 +40,7 @@ def find_bands(ink: np.ndarray) -> list[tuple[int, int]]:
     ps = _smooth(prof, max(1.5, h / 500))
     thr = 0.12 * np.percentile(ps[ps > 0.02 * ps.max()], 90)
     runs = [(int(a), int(b)) for a, b in _runs(ps > thr)]
-    runs = [r for r in runs if r[1] - 1[0] >= 4]
+    runs = [r for r in runs if r[1] - r[0] >= 4]
     if not runs:
         return []
 
