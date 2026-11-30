@@ -34,8 +34,8 @@ def list_models() -> list[tuple[str, str]]:
     for p in runs:
         if (p / "config.json").exists():
             out.append((f"Fine-tuned: {p.parent.name}", str(p)))
-        out += [(label, ref) for label, ref in config.BASE_MODELS.items()]
-        return out
+    out += [(label, ref) for label, ref in config.BASE_MODELS.items()]
+    return out
 
 def load_model(ref: str):
     if ref in _CACHE:
